@@ -20,7 +20,7 @@ npm run build            # check dist/assets for the DoctorPanel chunk
 | Build | Main JS bundle (kB) |
 |---|---|
 | Before lazy loading | 194.26 kB (gzip: 62.12 kB) |
-| After lazy loading (DoctorPanel) | 191.68 kB (gzip: 61.92 kB) + `DoctorPanel-BS1KLSAh.js` (3.80 kB) |
+| After lazy loading (DoctorPanel) | 192.03 kB (gzip: 62.00 kB) + `DoctorPanel-C1rVZ88E.js` (3.80 kB) |
 
 For "before", temporarily use a normal `import DoctorPanel from "./pages/DoctorPanel.jsx"` in `App.jsx` and build.
 

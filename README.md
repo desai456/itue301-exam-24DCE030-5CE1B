@@ -391,9 +391,9 @@ The following table compares the frontend build before and after implementing la
 | Build | Main JS Bundle Size (`dist/assets/index-*.js`) | Separate Lazy Chunk |
 |---|---:|---|
 | Before Lazy Loading | 194.26 kB (gzip: 62.12 kB) | None |
-| After Lazy Loading | 191.68 kB (gzip: 61.92 kB) | `DoctorPanel-BS1KLSAh.js` (3.80 kB, gzip: 1.47 kB) |
+| After Lazy Loading | 192.03 kB (gzip: 62.00 kB) | `DoctorPanel-C1rVZ88E.js` (3.80 kB, gzip: 1.48 kB) |
 
-**Analysis:** Lazy loading separates `DoctorPanel` into an independent JavaScript chunk (`DoctorPanel-BS1KLSAh.js`). Patients visiting `/`, `/book`, or `/my-appointments` do not download doctor panel code on initial load; the chunk is fetched only when `/doctor` is opened.
+**Analysis:** Lazy loading separates `DoctorPanel` into an independent JavaScript chunk (`DoctorPanel-C1rVZ88E.js`). Patients visiting `/`, `/book`, or `/my-appointments` do not download doctor panel code on initial load; the chunk is fetched only when `/doctor` is opened.
 
 ## 10. In-Memory Caching Using node-cache
 
