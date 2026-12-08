@@ -1,0 +1,56 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const INFO = [
+  ["/features", "Features"],
+  ["/how-it-works", "How it works"],
+  ["/doctors", "Doctors"],
+  ["/about", "About"],
+  ["/faq", "FAQ"],
+  ["/contact", "Contact"],
+];
+
+export default function NavBar() {
+  const { token, role, user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+
+  const cls = (p) => (pathname === p ? "active" : "");
+  const handleLogout = () => {
+    logout();
+    setOpen(false);
+    navigate("/");
+  };
+
+  return (
+    <header className="nav">
+      <div className="nav-in">
+        <Link to="/" className="brand" onClick={() => setOpen(false)}>
+          Medi<span>Slot</span>
+        </Link>
+        <button className="burger" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <i /><i /><i />
+        </button>
+        <nav className={open ? "open" : ""} onClick={() => setOpen(false)}>
+          {INFO.map(([to, label]) => (
+            <Link key={to} to={to} className={cls(to)}>{label}</Link>
+          ))}
+          <span className="sep" />
+          {token ? (
+            <>
+              <Link to="/book" className={cls("/book")}>Book</Link>
+              <Link to="/my-appointments" className={cls("/my-appointments")}>My appointments</Link>
+              {role === "doctor" && <Link to="/doctor" className={cls("/doctor")}>Doctor panel</Link>}
+              <span className="who">{user?.name || role}</span>
+              <button className="btn btn-ghost" onClick={handleLogout}>Log out</button>
+            </>
+          ) : (
+            <Link to="/" className="btn btn-sm">Log in</Link>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

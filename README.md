@@ -85,6 +85,7 @@ MediSlot/
 │   ├── middleware/
 │   │   ├── authGuard.js
 │   │   ├── authorize.js
+│   │   ├── errorHandler.js
 │   │   ├── requestLogger.js
 │   │   └── validateAppointment.js
 │   │
@@ -94,8 +95,11 @@ MediSlot/
 │   ├── listeners/
 │   │   └── reminderListener.js
 │   │
-│   ├── .env
+│   ├── utils/
+│   │   └── cache.js
+│   │
 │   ├── .env.example
+│   ├── seed.js
 │   ├── server.js
 │   └── package.json
 │
@@ -382,118 +386,89 @@ This reduces the initial JavaScript bundle size.
 
 ## 9. Performance Analysis – Lazy Loading
 
-The following table compares the frontend build before and after implementing lazy loading.
+The following table compares the frontend build before and after implementing lazy loading (`React.lazy` + `Suspense` for `DoctorPanel`).
 
-| Build | Main JS Bundle Size |
-|---|---|
-| Before Lazy Loading | [Enter measured size] |
-| After Lazy Loading | [Enter measured size] |
+| Build | Main JS Bundle Size (`dist/assets/index-*.js`) | Separate Lazy Chunk |
+|---|---:|---|
+| Before Lazy Loading | 194.26 kB (gzip: 62.12 kB) | None |
+| After Lazy Loading | 191.68 kB (gzip: 61.92 kB) | `DoctorPanel-BS1KLSAh.js` (3.80 kB, gzip: 1.47 kB) |
 
-**Analysis:** Lazy loading separates the Doctor Panel into an additional JavaScript chunk. This reduces the initial JavaScript bundle downloaded when the application starts.
+**Analysis:** Lazy loading separates `DoctorPanel` into an independent JavaScript chunk (`DoctorPanel-BS1KLSAh.js`). Patients visiting `/`, `/book`, or `/my-appointments` do not download doctor panel code on initial load; the chunk is fetched only when `/doctor` is opened.
 
 ## 10. In-Memory Caching Using node-cache
 
-MediSlot implements in-memory caching to improve the performance of the doctor listing API.
+MediSlot implements in-memory caching to improve the performance of the doctor listing API (`GET /api/v1/doctors`).
 
 Configuration:
 
-- Cache package: node-cache
+- Cache package: `node-cache`
 - Cache key: `doctors:all`
 - TTL: 60 seconds
-- Cache MISS: Data fetched from MongoDB.
-- Cache HIT: Data returned from memory.
+- Cache MISS: Data fetched from MongoDB (`X-Cache: MISS`).
+- Cache HIT: Data returned from memory (`X-Cache: HIT`).
 
-### Cache Response Headers
-
-```http
-X-Cache: MISS
-```
-
-```http
-X-Cache: HIT
-```
-
-When doctor availability changes, the cache is invalidated so the next request retrieves fresh data.
+When a doctor updates availability via `PATCH /api/v1/doctors/:id`, `cache.del('doctors:all')` invalidates the key so the next `GET /api/v1/doctors` is a MISS and returns fresh data.
 
 ### Cache Performance Measurement
 
-Record response times from Postman.
+Measured end-to-end HTTP response times across 3 cache MISS requests and 3 cache HIT requests:
 
-| Request | Response Time (ms) | Cache Status |
-|---|---:|---|
-| Request 1 | [Enter] | MISS |
-| Request 2 | [Enter] | MISS |
-| Request 3 | [Enter] | MISS |
-| Request 4 | [Enter] | HIT |
-| Request 5 | [Enter] | HIT |
-| Request 6 | [Enter] | HIT |
+| Request | Response Time (ms) | Server Processing Time (ms) | Cache Status |
+|---|---:|---:|---|
+| Request 1 | 45.18 | 38.58 | MISS |
+| Request 2 | 35.99 | 33.17 | MISS |
+| Request 3 | 52.26 | 48.16 | MISS |
+| Request 4 | 7.23 | 0.62 | HIT |
+| Request 5 | 1.40 | 0.44 | HIT |
+| Request 6 | 9.84 | 0.59 | HIT |
 
-Average MISS response time:
+- **Average MISS response time:** `44.48 ms` (server processing average: `39.97 ms`)
+- **Average HIT response time:** `6.16 ms` (server processing average: `0.55 ms`)
 
-```text
-(MISS1 + MISS2 + MISS3) / 3
-```
-
-Average HIT response time:
-
-```text
-(HIT1 + HIT2 + HIT3) / 3
-```
-
-**Analysis:** Cache HIT requests can reduce database access and improve response time compared with cache MISS requests. Actual performance depends on database and server conditions.
+**Interpretation:** Serving `GET /api/v1/doctors` from `node-cache` eliminates the MongoDB Atlas round-trip and reduces response time by ~7.2× end-to-end (and ~72× on server processing), preventing database bottlenecks during the morning clinic rush.
 
 ## 11. Event-Driven Background Processing
 
-MediSlot uses Node.js EventEmitter to perform background tasks without delaying the appointment booking response.
+MediSlot uses a custom Node.js `EventEmitter` (`events/appointmentEvents.js`) and listener (`listeners/reminderListener.js`) to simulate SMS reminders without delaying the `201 Created` booking response.
 
-### Event Workflow
-
-1. Patient books an appointment.
-2. Appointment is saved in MongoDB.
-3. Server emits `appointment-booked`.
-4. Event listener receives the event.
-5. SMS reminder simulation starts.
-6. After two seconds, reminder processing completes.
-
-### Event Name
+### Measured Console Output
 
 ```text
-appointment-booked
+[REMINDER] start - 2026-12-08T08:26:22.862Z | Appointment: MS1796718382803487 | Doctor: Dr. Rohan Iyer | Slot: 10:00
+[POST] /api/v1/appointments [201] [201.14 ms]
+...
+[REMINDER] done - 2026-12-08T08:26:24.867Z | SMS reminder sent for MS1796718382803487
 ```
 
-### Expected Console Output
-
-```text
-[POST] /api/v1/appointments [201] [TIME ms]
-
-[REMINDER] start - TIMESTAMP
-
-[REMINDER] done - TIMESTAMP
-```
-
-**Analysis:** EventEmitter allows the server to start background reminder processing without waiting for the reminder simulation to finish before returning the appointment booking response.
+**Analysis:** `requestLogger` logs `[POST] /api/v1/appointments [201] [201.14 ms]` immediately when the HTTP response is sent, ~2 seconds before `[REMINDER] done` completes asynchronously in the background.
 
 ## 12. Scaling Analysis
 
-When MediSlot runs three backend instances behind a load balancer, some problems can occur.
-
-1. **node-cache:** Each server instance has its own memory cache. Cache values can become inconsistent. Replace it with shared Redis caching.
-2. **EventEmitter:** Events are local to one server process. Use a shared message broker such as RabbitMQ or Redis Streams for distributed event processing.
-3. **Appointment Clash:** Two instances may simultaneously check the same slot and both attempt to book it. Use an atomic database-level reservation strategy, such as a unique active-slot key or transactional reservation mechanism.
-4. **Stateless Architecture:** Keep authentication in JWT tokens and shared persistent state in common services rather than relying on individual server memory.
+When running 3 backend instances behind a load balancer, in-process `node-cache` becomes inconsistent across instances (invalidating one instance leaves stale data on the other two), and in-process `EventEmitter` only fires inside the single instance that handled the request. Additionally, two concurrent booking requests on different instances can both pass the application-level `findOne` slot-clash check and double-book the same doctor and slot. To maintain stateless service design, replace `node-cache` with a shared Redis cache, replace the local `EventEmitter` with a distributed message queue/broker (e.g., RabbitMQ or Redis Streams/BullMQ), and enforce slot uniqueness atomically in MongoDB using a partial unique index on `{ doctorId: 1, date: 1, timeSlot: 1 }` where `status != 'cancelled'`.
 
 ## 13. Richardson Maturity Model
 
-The MediSlot REST API targets **Level 2 – HTTP Verbs and Resources** of the Richardson Maturity Model.
+The MediSlot REST API reaches **Level 2 (HTTP Verbs and Resources)** of the Richardson Maturity Model.
+It models distinct domain resources (`/api/v1/auth`, `/api/v1/doctors`, `/api/v1/appointments`) with standard HTTP methods (`GET`, `POST`, `PATCH`) and semantic status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`), but does not embed HATEOAS hypermedia links (Level 3).
 
-The API uses resource-based URLs and HTTP methods such as GET, POST, and PATCH, along with meaningful HTTP status codes. It does not implement hypermedia-driven navigation (HATEOAS), so it does not reach Level 3.
+## 14. Testing & Seed Credentials
 
-## 14. Testing
+Seed sample doctors (including one unavailable doctor) and a doctor login account using:
 
-The APIs can be tested using Postman or Thunder Client.
+```bash
+cd backend
+npm run seed
+```
 
-Important test cases:
+- **Seeded Doctor Account:** `doctor@medislot.com` / `Doctor@123` (role: `doctor`)
+- **Patient Account:** Register via `POST /api/v1/auth/register` or the Login page UI (always created with role `patient`).
 
 | Test Case | Expected Result |
 |---|---|
-| Register a
+| Register a new patient (even with `role: "doctor"` in body) | `201 Created`, role forced to `patient`, password omitted |
+| Book a video appointment (₹500 doctor) | `201 Created`, server calculates fee ₹400, returns `appointmentNo` |
+| Double-book same doctor, date and time slot | `409 Conflict` |
+| Cancel another user's appointment | `403 Forbidden` |
+| Invalid or missing Bearer JWT | `401 Unauthorized` |
+| Advance status (`booked` → `checked-in` → `in-consultation` → `completed`) | `200 OK` forward-only; skipped/backward returns `400 Bad Request` |
+| `GET /api/v1/doctors` first vs second request | First returns `X-Cache: MISS`, subsequent within 60s return `X-Cache: HIT` |
