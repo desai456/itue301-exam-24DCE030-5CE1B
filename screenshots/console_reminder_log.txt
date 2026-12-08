@@ -1,0 +1,13 @@
+[GET] /api/v1/appointments/my [200] [53.84 ms]
+[REMINDER] start - 2026-12-08T09:12:09.766Z | Appointment: MS1796721129705537 | Doctor: Dr. Rohan Iyer | Slot: 09:30
+[POST] /api/v1/appointments [201] [160.65 ms]
+[REMINDER] start - 2026-12-08T09:12:09.934Z | Appointment: MS1796721129896237 | Doctor: Dr. Asha Mehta | Slot: 11:00
+[POST] /api/v1/appointments [201] [154.23 ms]
+[PATCH] /api/v1/appointments/6b17c9e983caec814f01d8d8/status [200] [100.94 ms]
+[REMINDER] start - 2026-12-08T09:12:10.198Z | Appointment: MS1796721130153519 | Doctor: Dr. Vikram Patel | Slot: 12:00
+[POST] /api/v1/appointments [201] [123.15 ms]
+[PATCH] /api/v1/appointments/6b17c9ea83caec814f01d8de/cancel [200] [106.70 ms]
+[POST] /api/v1/appointments [409] [199.45 ms]
+[REMINDER] done - 2026-12-08T09:12:11.773Z | SMS reminder sent for MS1796721129705537
+[REMINDER] done - 2026-12-08T09:12:11.937Z | SMS reminder sent for MS1796721129896237
+[REMINDER] done - 2026-12-08T09:12:12.204Z | SMS reminder sent for MS1796721130153519
