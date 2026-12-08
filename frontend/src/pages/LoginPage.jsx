@@ -9,7 +9,7 @@ import ChatDemo from "../components/ChatDemo.jsx";
 import { FEATURES } from "../data.js";
 
 export default function LoginPage() {
-  const { token, login } = useAuth();
+  const { token, role, login } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
@@ -30,7 +30,8 @@ export default function LoginPage() {
       });
       const data = json.data || json;
       login(data.token, data.user);
-      navigate(data.user?.role === "doctor" ? "/doctor" : "/my-appointments");
+      const userRole = data.user?.role;
+      navigate(userRole === "doctor" ? "/doctor" : userRole === "admin" ? "/admin" : "/my-appointments");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -63,8 +64,16 @@ export default function LoginPage() {
                 <>
                   <h2>You’re logged in</h2>
                   <p className="state">Pick up where you left off.</p>
-                  <Link to="/book" className="btn">Book an appointment</Link>
-                  <Link to="/my-appointments" className="link-btn">View my appointments</Link>
+                  {role === "admin" ? (
+                    <Link to="/admin" className="btn">Open admin dashboard</Link>
+                  ) : role === "doctor" ? (
+                    <Link to="/doctor" className="btn">Open doctor panel</Link>
+                  ) : (
+                    <>
+                      <Link to="/book" className="btn">Book an appointment</Link>
+                      <Link to="/my-appointments" className="link-btn">View my appointments</Link>
+                    </>
+                  )}
                 </>
               ) : (
                 <>

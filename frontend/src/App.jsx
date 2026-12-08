@@ -15,6 +15,7 @@ import ContactPage from "./pages/ContactPage.jsx";
 
 // Lazy-loaded: produces a separate chunk in `npm run build`
 const DoctorPanel = lazy(() => import("./pages/DoctorPanel.jsx"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel.jsx"));
 
 const Shell = ({ children }) => <div className="wrap shell">{children}</div>;
 
@@ -45,6 +46,18 @@ export default function App() {
                 <Shell>
                   <Suspense fallback={<p className="state">Loading doctor tools…</p>}>
                     <DoctorPanel />
+                  </Suspense>
+                </Shell>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute role="admin">
+                <Shell>
+                  <Suspense fallback={<p className="state">Loading admin dashboard…</p>}>
+                    <AdminPanel />
                   </Suspense>
                 </Shell>
               </ProtectedRoute>

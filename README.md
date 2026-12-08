@@ -461,6 +461,7 @@ npm run seed
 ```
 
 - **Seeded Doctor Account:** `doctor@medislot.com` / `Doctor@123` (role: `doctor`)
+- **Seeded Admin Account:** `admin@medislot.com` / `Admin@123` (role: `admin`)
 - **Patient Account:** Register via `POST /api/v1/auth/register` or the Login page UI (always created with role `patient`).
 
 | Test Case | Expected Result |

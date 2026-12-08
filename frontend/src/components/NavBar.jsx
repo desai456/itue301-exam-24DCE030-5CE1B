@@ -52,6 +52,7 @@ export default function NavBar() {
               <Link to="/book" className={cls("/book")}>Book</Link>
               <Link to="/my-appointments" className={cls("/my-appointments")}>My appointments</Link>
               {role === "doctor" && <Link to="/doctor" className={cls("/doctor")}>Doctor panel</Link>}
+              {role === "admin" && <Link to="/admin" className={cls("/admin")}>Admin panel</Link>}
               <span className="who" title={displayName}>
                 <span className="who-av" aria-hidden="true">{initial}</span>
                 <span className="who-name">{displayName}</span>
