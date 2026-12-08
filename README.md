@@ -473,3 +473,4 @@ npm run seed
 | Invalid or missing Bearer JWT | `401 Unauthorized` |
 | Advance status (`booked` → `checked-in` → `in-consultation` → `completed`) | `200 OK` forward-only; skipped/backward returns `400 Bad Request` |
 | `GET /api/v1/doctors` first vs second request | First returns `X-Cache: MISS`, subsequent within 60s return `X-Cache: HIT` |
+<img width="1901" height="907" alt="image" src="https://github.com/user-attachments/assets/4b0650f3-8edd-4798-a450-b11cd11d3e55" />
